@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Simple Kanban Board</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="app-header">
+        <div>
+          <p class="eyebrow">Personal task board</p>
+          <h1>Kanban Board</h1>
+        </div>
+        <form class="filters" id="filters">
+          <label>
+            <span>Search</span>
+            <input id="search-input" type="search" placeholder="Title or notes" autocomplete="off">
+          </label>
+          <label>
+            <span>Tag</span>
+            <input id="tag-filter" type="search" placeholder="Any tag" autocomplete="off">
+          </label>
+          <button type="button" id="clear-filters">Clear</button>
+        </form>
+      </header>
+
+      <section class="dashboard" id="dashboard" aria-label="Dashboard summary">
+        <div class="metric"><span>Total</span><strong id="metric-total">0</strong></div>
+        <div class="metric warning"><span>Overdue</span><strong id="metric-overdue">0</strong></div>
+        <div class="metric today"><span>Due today</span><strong id="metric-today">0</strong></div>
+        {% for column in columns %}
+        <div class="metric"><span>{{ column.label }}</span><strong id="metric-{{ column.id }}">0</strong></div>
+        {% endfor %}
+      </section>
+
+      <section class="board" id="kanban-board" aria-label="Kanban board">
+        {% for column in columns %}
+        <article class="kanban-column" data-status="{{ column.id }}">
+          <header class="column-header">
+            <h2>{{ column.label }}</h2>
+            <span class="column-count" id="count-{{ column.id }}">0</span>
+          </header>
+          <div class="task-list" id="list-{{ column.id }}" data-status="{{ column.id }}"></div>
+          <button class="add-task" type="button" data-status="{{ column.id }}">+ Add Task</button>
+        </article>
+        {% endfor %}
+      </section>
+    </main>
+
+    <template id="task-card-template">
+      <article class="task-card" draggable="true">
+        <div class="task-view">
+          <div class="task-main">
+            <h3 class="task-title"></h3>
+            <div class="task-meta">
+              <span class="task-due"></span>
+              <span class="task-tag"></span>
+            </div>
+          </div>
+          <div class="task-actions">
+            <button class="edit-task" type="button" aria-label="Edit task">Edit</button>
+            <button class="delete-task" type="button" aria-label="Delete task">Delete</button>
+          </div>
+        </div>
+        <form class="task-form edit-form" hidden>
+          <input name="title" required placeholder="Task title">
+          <input name="due_date" type="date">
+          <input name="tag" placeholder="Tag">
+          <textarea name="notes" rows="3" placeholder="Notes"></textarea>
+          <div class="form-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="cancel-edit">Cancel</button>
+          </div>
+        </form>
+      </article>
+    </template>
+
+    <template id="create-form-template">
+      <form class="task-form create-form">
+        <input name="title" required placeholder="Task title">
+        <input name="due_date" type="date">
+        <input name="tag" placeholder="Tag">
+        <textarea name="notes" rows="3" placeholder="Notes"></textarea>
+        <div class="form-actions">
+          <button type="submit">Add</button>
+          <button type="button" class="cancel-create">Cancel</button>
+        </div>
+      </form>
+    </template>
+
+    <div class="notes-popover" id="notes-popover" hidden>
+      <button type="button" id="close-popover" aria-label="Close notes">x</button>
+      <p id="notes-content"></p>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>
