@@ -32,10 +32,7 @@ function renderBoard() {
       .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
 
     if (columnTasks.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "empty-state";
-      empty.textContent = "No tasks";
-      list.appendChild(empty);
+      list.appendChild(createEmptyState());
     } else {
       columnTasks.forEach((task) => list.appendChild(createTaskCard(task)));
     }
@@ -82,14 +79,20 @@ function showCreateForm(status) {
   const form = document.getElementById("create-form-template").content.firstElementChild.cloneNode(true);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const submitButton = form.querySelector("button[type='submit']");
+    setButtonBusy(submitButton, "Adding...");
     const payload = formPayload(form);
     payload.status = status;
-    await fetch("/api/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    await loadTasks();
+    try {
+      await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      await loadTasks();
+    } finally {
+      resetButton(submitButton);
+    }
   });
   form.querySelector(".cancel-create").addEventListener("click", () => form.remove());
   list.prepend(form);
@@ -108,12 +111,18 @@ function showEditForm(card, task) {
   form.hidden = false;
   form.onsubmit = async (event) => {
     event.preventDefault();
-    await fetch(`/api/tasks/${task.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(formPayload(form)),
-    });
-    await loadTasks();
+    const submitButton = form.querySelector("button[type='submit']");
+    setButtonBusy(submitButton, "Saving...");
+    try {
+      await fetch(`/api/tasks/${task.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formPayload(form)),
+      });
+      await loadTasks();
+    } finally {
+      resetButton(submitButton);
+    }
   };
   form.querySelector(".cancel-edit").onclick = () => {
     form.hidden = true;
@@ -122,8 +131,15 @@ function showEditForm(card, task) {
 }
 
 async function deleteTask(id) {
-  await fetch(`/api/tasks/${id}`, { method: "DELETE" });
-  await loadTasks();
+  const card = document.querySelector(`.task-card[data-id="${id}"]`);
+  const button = card?.querySelector(".delete-task");
+  setButtonBusy(button, "Deleting...");
+  try {
+    await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+    await loadTasks();
+  } finally {
+    resetButton(button);
+  }
 }
 
 function setupDropZones() {
@@ -131,6 +147,7 @@ function setupDropZones() {
     list.addEventListener("dragover", (event) => {
       event.preventDefault();
       list.classList.add("drag-over");
+      list.querySelector(".empty-state")?.remove();
       const afterElement = getDragAfterElement(list, event.clientY);
       const dragging = document.querySelector(".dragging");
       if (!dragging) {
@@ -143,13 +160,17 @@ function setupDropZones() {
       }
     });
     list.addEventListener("dragleave", () => list.classList.remove("drag-over"));
-    list.addEventListener("drop", async () => {
+    list.addEventListener("drop", () => {
       list.classList.remove("drag-over");
       if (draggedTaskId == null) {
         return;
       }
-      await persistBoardOrder();
-      await loadTasks();
+      const reordered = collectBoardOrder();
+      applyOrderToLocalTasks(reordered);
+      renderEmptyStatesFromDom();
+      renderColumnCountsFromDom();
+      renderDashboard(getFilteredTasks());
+      persistBoardOrder(reordered).catch(() => loadTasks());
     });
   });
 }
@@ -169,13 +190,51 @@ function getDragAfterElement(container, y) {
   ).element;
 }
 
-async function persistBoardOrder() {
+function collectBoardOrder() {
   const reordered = [];
   columns.forEach((status) => {
     document.querySelectorAll(`#list-${status} .task-card`).forEach((card, index) => {
       reordered.push({ id: Number(card.dataset.id), status, sort_order: index });
     });
   });
+  return reordered;
+}
+
+function applyOrderToLocalTasks(reordered) {
+  const byId = new Map(reordered.map((task) => [task.id, task]));
+  tasks = tasks.map((task) => {
+    const update = byId.get(task.id);
+    return update ? { ...task, status: update.status, sort_order: update.sort_order } : task;
+  });
+}
+
+function renderColumnCountsFromDom() {
+  columns.forEach((status) => {
+    const count = document.querySelectorAll(`#list-${status} .task-card`).length;
+    document.getElementById(`count-${status}`).textContent = count;
+  });
+}
+
+function renderEmptyStatesFromDom() {
+  columns.forEach((status) => {
+    const list = document.getElementById(`list-${status}`);
+    const hasCards = list.querySelector(".task-card");
+    const hasForm = list.querySelector(".create-form");
+    list.querySelectorAll(".empty-state").forEach((empty) => empty.remove());
+    if (!hasCards && !hasForm) {
+      list.appendChild(createEmptyState());
+    }
+  });
+}
+
+function createEmptyState() {
+  const empty = document.createElement("div");
+  empty.className = "empty-state";
+  empty.textContent = "No tasks";
+  return empty;
+}
+
+async function persistBoardOrder(reordered = collectBoardOrder()) {
   await fetch("/api/tasks/reorder", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -269,6 +328,24 @@ function handleOutsidePopoverClick(event) {
   if (!event.target.closest(".notes-popover") && !event.target.closest(".task-card")) {
     hideNotesPopover();
   }
+}
+
+function setButtonBusy(button, label) {
+  if (!button) {
+    return;
+  }
+  button.dataset.defaultText = button.textContent;
+  button.textContent = label;
+  button.disabled = true;
+}
+
+function resetButton(button) {
+  if (!button) {
+    return;
+  }
+  button.textContent = button.dataset.defaultText || button.textContent;
+  button.disabled = false;
+  delete button.dataset.defaultText;
 }
 
 window.kanbanTest = {

@@ -10,13 +10,14 @@ The app runs locally with Flask, stores tasks in SQLite, and does not require au
 - Create tasks directly inside any column
 - Inline task editing
 - Immediate task deletion
-- Drag and drop tasks between columns
+- Snappy drag and drop between columns with optimistic UI updates
 - Reorder tasks within a column
 - Notes hidden by default and shown in a popover when clicking a card
 - Search by task title and notes
 - Filter by tag
 - Overdue and due-today visual indicators
 - Dashboard summary with task totals and column counts
+- Responsive polished light-mode interface
 - Local SQLite persistence
 
 ## Tech Stack
@@ -33,24 +34,24 @@ The app runs locally with Flask, stores tasks in SQLite, and does not require au
 
 ```text
 .
-├── app.py                         # Flask app, API routes, SQLite setup, and task data access
-├── requirements.txt               # Python dependencies needed to run and test the app
-├── RUNNING.md                     # Short local setup and run guide
-├── progress.md                    # Implementation progress log by phase
-├── templates/
-│   └── index.html                 # Main Kanban board page rendered by Flask
-├── static/
-│   ├── css/
-│   │   └── styles.css             # App layout, card styling, responsive rules, and due-date indicators
-│   └── js/
-│       └── app.js                 # Frontend task rendering, CRUD actions, drag/drop, search, filters, and dashboard updates
-└── tests/
-    ├── conftest.py                # Shared pytest fixtures for the Flask test app and client
-    ├── test_api.py                # API tests for task CRUD, validation, status changes, and ordering
-    ├── test_database.py           # SQLite schema and empty database tests
-    ├── test_features.py           # Feature tests for notes, filtering data, dashboard counts, and many-task responses
-    ├── test_foundation.py         # App import, home route, static files, and base board structure tests
-    └── test_frontend_contract.py  # Frontend contract tests for required controls, CSS, and JavaScript behavior hooks
+|-- app.py                         # Flask app, API routes, SQLite setup, and task data access
+|-- requirements.txt               # Python dependencies needed to run and test the app
+|-- RUNNING.md                     # Short local setup and run guide
+|-- progress.md                    # Implementation progress log by phase
+|-- templates/
+|   `-- index.html                 # Main Kanban board page rendered by Flask
+|-- static/
+|   |-- css/
+|   |   `-- styles.css             # App layout, card styling, responsive rules, and due-date indicators
+|   `-- js/
+|       `-- app.js                 # Frontend task rendering, CRUD actions, drag/drop, search, filters, and dashboard updates
+`-- tests/
+    |-- conftest.py                # Shared pytest fixtures for the Flask test app and client
+    |-- test_api.py                # API tests for task CRUD, validation, status changes, and ordering
+    |-- test_database.py           # SQLite schema and empty database tests
+    |-- test_features.py           # Feature tests for notes, filtering data, dashboard counts, and many-task responses
+    |-- test_foundation.py         # App import, home route, static files, and base board structure tests
+    `-- test_frontend_contract.py  # Frontend contract tests for required controls, CSS, and JavaScript behavior hooks
 ```
 
 ## Getting Started
@@ -114,6 +115,7 @@ The main table is `tasks`, with fields for title, due date, tag, notes, status, 
 - Click a task card to view its notes popover.
 - Use the Edit button to update title, due date, tag, and notes.
 - Tasks higher in a column are treated as higher priority.
+- Drag and drop updates the visible board immediately, then saves the new order in the background.
 
 ## Screenshots
 
